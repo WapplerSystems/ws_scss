@@ -227,9 +227,12 @@ class Compiler
                 if (is_file(PathUtility::getCanonicalPath($absoluteFilePath . '/' . $result))) {
                     $result = PathUtility::getAbsoluteWebPath(PathUtility::getCanonicalPath($relativeFilePath . '/' . $result));
                 } elseif (str_starts_with($result, 'EXT:')) {
-                    $file = strstr($result, '?', true);
-                    if (is_file(GeneralUtility::getFileAbsFileName($file))) {
-                        $result = PathUtility::getAbsoluteWebPath(GeneralUtility::getFileAbsFileName($result));
+                    // Split off a query string (e.g. ?v=1 for cache busting) -- strstr() returns false
+                    // without one, which made every EXT: path without "?" end up unresolved in the CSS
+                    $query = strstr($result, '?') ?: '';
+                    $file = GeneralUtility::getFileAbsFileName(substr($result, 0, \strlen($result) - \strlen($query)));
+                    if ($file !== '' && is_file($file)) {
+                        $result = PathUtility::getAbsoluteWebPath($file) . $query;
                     }
                 }
                 //$result = str_starts_with($result, '/') ? substr($result, 1) : $result;
@@ -358,7 +361,7 @@ class Compiler
             $canonicalizeContext = new CanonicalizeContext($scssFileName, true);
             $absoluteImportPath = ImportContext::withCanonicalizeContext($canonicalizeContext, fn () => $importerResolver->resolveImportPath($importPath, $pathInfo['dirname']));
             if ($absoluteImportPath !== null) {
-                $hashImport = self::calculateContentHash($importerResolver, $absoluteImportPath, $visitedFiles);
+                $hashImport = self::calculateContentHash($importerResolver, $absoluteImportPath, $vars, $visitedFiles);
                 if ($hashImport !== '') {
                     $hash = hash('sha1', $hash . $hashImport);
                 }

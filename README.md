@@ -128,6 +128,15 @@ Standard SCSS imports work as expected. Additionally, the extension supports TYP
 
 File resolution order: `filename.scss`, `_filename.scss`, `filename.css`.
 
+Relative imports are resolved against the importing file, also inside files that were themselves
+imported via `EXT:` -- a base theme can keep its usual partial structure.
+
+Interpolated import paths such as `@import "#{$path}/file"` are **not** supported since the switch to
+scssphp 2 (they worked with scssphp 1). Use an `EXT:` path or a relative path instead.
+
+`url()` values are rewritten to public web paths: paths relative to the SCSS file and `EXT:` paths,
+with or without a query string (`url("EXT:my_ext/Resources/Public/Images/icon.svg?v=2")` keeps `?v=2`).
+
 ## Usage via Fluid ViewHelper
 
 The extension registers a ViewHelper for compiling SCSS in Fluid templates.

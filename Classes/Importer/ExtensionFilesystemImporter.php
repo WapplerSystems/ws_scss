@@ -5,6 +5,7 @@ namespace WapplerSystems\WsScss\Importer;
 use League\Uri\Contracts\UriInterface;
 use ScssPhp\ScssPhp\Importer\Importer;
 use ScssPhp\ScssPhp\Importer\ImporterResult;
+use ScssPhp\ScssPhp\Importer\ImportUtil;
 use ScssPhp\ScssPhp\Syntax;
 use ScssPhp\ScssPhp\Util\Path;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
@@ -26,6 +27,13 @@ final class ExtensionFilesystemImporter extends Importer
 
     public function canonicalize(UriInterface $url): ?UriInterface
     {
+        // scssphp resolves a relative import inside a file loaded by this importer against that
+        // file's canonical URL and asks this importer first. Answer it directly instead of relying
+        // on the containing-URL fallback in FilesystemImporter.
+        if ($url->getScheme() === 'file') {
+            $resolved = ImportUtil::resolveImportPath(Path::fromUri($url));
+            return $resolved !== null ? Path::toUri(Path::canonicalize($resolved)) : null;
+        }
 
         // Resolve potential back paths manually using PathUtility::getCanonicalPath,
         // but make sure we do not break out of TYPO3 application path using GeneralUtility::getFileAbsFileName
