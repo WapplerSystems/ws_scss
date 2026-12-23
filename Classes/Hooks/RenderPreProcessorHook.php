@@ -23,6 +23,7 @@ namespace WapplerSystems\WsScss\Hooks;
  ***************************************************************/
 
 use Psr\EventDispatcher\EventDispatcherInterface;
+use Psr\Http\Message\ServerRequestInterface;
 use ScssPhp\ScssPhp\Exception\SassException;
 use ScssPhp\ScssPhp\OutputStyle;
 use TYPO3\CMS\Core\Cache\Exception\NoSuchCacheException;
@@ -36,6 +37,7 @@ use TYPO3\CMS\Core\Utility\PathUtility;
 use TYPO3\CMS\Frontend\ContentObject\ContentObjectRenderer;
 use WapplerSystems\WsScss\Compiler;
 use WapplerSystems\WsScss\Event\AfterVariableDefinitionEvent;
+use WapplerSystems\WsScss\Utility\ResourcePathUtility;
 
 /**
  * Hook to preprocess scss files
@@ -108,6 +110,12 @@ class RenderPreProcessorHook
             if ($this->contentObjectRenderer === null) {
                 $this->contentObjectRenderer = GeneralUtility::makeInstance(ContentObjectRenderer::class);
             }
+            // cObjGetSingle() ends up in ContentObjectRenderer::getRequest(), which falls back to
+            // $GLOBALS['TYPO3_REQUEST'] with a deprecation notice in v14 (fallback removed in v15).
+            // Assign the request on every call -- the hook instance can outlive a single request.
+            if ($GLOBALS['TYPO3_REQUEST'] instanceof ServerRequestInterface) {
+                $this->contentObjectRenderer->setRequest($GLOBALS['TYPO3_REQUEST']);
+            }
 
             foreach ($variables as $variable => $variableValue) {
                 if (array_key_exists($variable . '.', $variables)) {
@@ -151,7 +159,7 @@ class RenderPreProcessorHook
                         continue;
                     }
 
-                    if ($file === $keyValue || GeneralUtility::getFileAbsFileName($file) === GeneralUtility::getFileAbsFileName($keyValue)) {
+                    if ($file === $keyValue || ResourcePathUtility::getAbsolutePath($file) === ResourcePathUtility::getAbsolutePath($keyValue)) {
                         $subConf = $setup['page.']['includeCSS.'][$key . '.'] ?? [];
 
                         $outputFilePath = $subConf['outputfile'] ?? null;
@@ -178,7 +186,7 @@ class RenderPreProcessorHook
                 }
                 $scssFilePath = $fileObject->getForLocalProcessing(false);
             } else {
-                $scssFilePath = GeneralUtility::getFileAbsFileName($conf['file']);
+                $scssFilePath = ResourcePathUtility::getAbsolutePath($conf['file']);
             }
 
             $pathChunks = explode('/', PathUtility::getAbsoluteWebPath($scssFilePath));

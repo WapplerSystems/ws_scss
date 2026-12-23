@@ -13,6 +13,7 @@ use TYPO3\CMS\Frontend\ContentObject\Exception\ContentRenderingException;
 use TYPO3Fluid\Fluid\Core\ViewHelper\AbstractTagBasedViewHelper;
 use TYPO3Fluid\Fluid\Core\ViewHelper\TagBuilder;
 use WapplerSystems\WsScss\Compiler;
+use WapplerSystems\WsScss\Utility\ResourcePathUtility;
 
 /**
  * SCSS Asset ViewHelper — compiles SCSS to CSS and registers it via AssetCollector.
@@ -88,7 +89,7 @@ final class ScssViewHelper extends AbstractTagBasedViewHelper
         $variables = $this->cleanVariables($variables);
 
         if ($file !== null) {
-            $scssFilePath = GeneralUtility::getFileAbsFileName($file);
+            $scssFilePath = ResourcePathUtility::getAbsolutePath($file);
             if ($scssFilePath === '') {
                 throw new ContentRenderingException('Could not resolve the path to the SCSS file. Path: ' . $file);
             }

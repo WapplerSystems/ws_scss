@@ -29,6 +29,7 @@ use WapplerSystems\WsScss\Event\AfterScssCompilationEvent;
 use WapplerSystems\WsScss\Importer\ExtensionFilesystemImporter;
 use WapplerSystems\WsScss\Importer\FilesystemImporter;
 use WapplerSystems\WsScss\Importer\VariableFilesystemImporter;
+use WapplerSystems\WsScss\Utility\ResourcePathUtility;
 
 class Compiler
 {
@@ -79,7 +80,7 @@ class Compiler
         if ($outputStyle === null) {
             $outputStyle = OutputStyle::COMPRESSED;
         }
-        $scssFilePath = GeneralUtility::getFileAbsFileName($scssFilePath);
+        $scssFilePath = ResourcePathUtility::getAbsolutePath($scssFilePath);
         $variablesHash = hash('md5', implode(',', $variables) . $scssFilePath);
         $sitePath = Environment::getPublicPath() . '/';
 
